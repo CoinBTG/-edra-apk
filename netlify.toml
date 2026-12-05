@@ -1,0 +1,6 @@
+# Edra APK is a plain static site (HTML, CSS, JS) with no framework,
+# no package manager and no build step. Netlify serves the repository
+# root as-is.
+[build]
+  publish = "."
+  command = ""
