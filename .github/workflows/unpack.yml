@@ -1,8 +1,8 @@
-name: Giải nén
+name: Giải nén website
 on:
   push:
     branches: [feat/site-skeleton]
-    paths: ['edra-apk-site.zip']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -11,8 +11,183 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          unzip -o edra-apk-site.zip -x '.github/*'
-          rm edra-apk-site.zip
+          if [ -f index.html ]; then echo "Da giai nen truoc do"; exit 0; fi
+          cat > index.html <<'__EDRA__'
+          <!doctype html>
+          <html lang="vi">
+          <head>
+          <title>Edra APK</title>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+          <meta name="description" content="Kho chia sẻ và quản lý ứng dụng Android. Tải APK, xem phiên bản và lịch sử cập nhật.">
+          <meta name="theme-color" content="#ffffff">
+          <link rel="manifest" href="manifest.json">
+          <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+          <script>try{var t=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){}</script>
+          <link rel="stylesheet" href="assets/css/style.css">
+          <script src="assets/js/app.js" defer></script>
+          </head>
+          <body>
+          <header><div class="wrap bar"><a class="brand" href="./"><img src="assets/img/icon.svg" alt="" width="32" height="32">Edra APK</a><button id="theme" class="ib" type="button" aria-label="Đổi chế độ sáng hoặc tối"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button></div></header>
+          <main class="wrap">
+          <section class="hero"><h1>Kho ứng dụng Android</h1><p>Tải APK, theo dõi phiên bản và lịch sử cập nhật.</p></section>
+          <div id="tools"><input id="q" type="search" placeholder="Tìm ứng dụng" aria-label="Tìm ứng dụng" autocomplete="off" enterkeyhint="search"><div id="chips"></div></div>
+          <div id="list"><p class="empty">Đang tải…</p></div>
+          <div id="guide"></div>
+          </main>
+          <footer><div class="wrap">Edra APK. Mã nguồn trên <a href="https://github.com/CoinBTG/-edra-apk" rel="noopener">GitHub</a>.</div></footer>
+          </body>
+          </html>
+          __EDRA__
+          cat > app.html <<'__EDRA__'
+          <!doctype html>
+          <html lang="vi">
+          <head>
+          <title>Ứng dụng - Edra APK</title>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+          <meta name="description" content="Kho chia sẻ và quản lý ứng dụng Android. Tải APK, xem phiên bản và lịch sử cập nhật.">
+          <meta name="theme-color" content="#ffffff">
+          <link rel="manifest" href="manifest.json">
+          <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+          <script>try{var t=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){}</script>
+          <link rel="stylesheet" href="assets/css/style.css">
+          <script src="assets/js/app.js" defer></script>
+          <script src="assets/js/detail.js" defer></script>
+          </head>
+          <body>
+          <header><div class="wrap bar"><a class="brand" href="./"><img src="assets/img/icon.svg" alt="" width="32" height="32">Edra APK</a><button id="theme" class="ib" type="button" aria-label="Đổi chế độ sáng hoặc tối"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button></div></header>
+          <main class="wrap">
+          <div id="app"><p class="empty">Đang tải…</p></div>
+          <div id="guide"></div>
+          </main>
+          <footer><div class="wrap">Edra APK. Mã nguồn trên <a href="https://github.com/CoinBTG/-edra-apk" rel="noopener">GitHub</a>.</div></footer>
+          </body>
+          </html>
+          __EDRA__
+          cat > manifest.json <<'__EDRA__'
+          {"name":"Edra APK","short_name":"Edra APK","description":"Kho chia sẻ và quản lý ứng dụng Android","lang":"vi","start_url":"./","scope":"./","display":"standalone","background_color":"#0a0b0f","theme_color":"#1a73e8","icons":[{"src":"assets/img/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+          __EDRA__
+          cat > sw.js <<'__EDRA__'
+          const C='edra-v1',S=['./','index.html','app.html','assets/css/style.css','assets/js/app.js','assets/js/detail.js','assets/img/icon.svg','manifest.json'];
+          self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(S)).then(()=>self.skipWaiting())));
+          self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+          self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
+          e.respondWith(fetch(r).then(x=>{const y=x.clone();caches.open(C).then(c=>c.put(r,y));return x}).catch(()=>caches.match(r,{ignoreSearch:true})))});
+          __EDRA__
+          mkdir -p assets/css
+          cat > assets/css/style.css <<'__EDRA__'
+          :root{--bg:#fff;--sf:#f4f6fa;--tx:#0b0d12;--mu:#5b6472;--bd:#e3e7ee;--ac:#1a73e8;--on:#fff;color-scheme:light}
+          :root[data-theme=dark]{--bg:#0a0b0f;--sf:#14161c;--tx:#f2f4f8;--mu:#9aa3b2;--bd:#262a34;--ac:#4c9aff;--on:#06101f;color-scheme:dark}
+          *{box-sizing:border-box;margin:0}
+          [hidden]{display:none!important}
+          body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);-webkit-tap-highlight-color:transparent}
+          a{color:inherit;text-decoration:none}
+          button,input{font:inherit;color:inherit}
+          h1{font-size:clamp(26px,7vw,36px);line-height:1.15;letter-spacing:-.02em}
+          h2{font-size:18px;margin:26px 0 10px}
+          small,.mu{font-size:13px;color:var(--mu)}
+          .wrap{max-width:960px;margin:0 auto;padding:0 16px}
+          :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+          header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--bd);padding-top:env(safe-area-inset-top)}
+          .bar{display:flex;align-items:center;justify-content:space-between;height:56px}
+          .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+          .ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--bd);background:var(--sf);display:grid;place-items:center;cursor:pointer}
+          .hero{padding:28px 0 4px}.hero p{color:var(--mu);margin-top:8px}
+          #q{width:100%;height:48px;margin:16px 0 12px;padding:0 16px;border:1px solid var(--bd);border-radius:14px;background:var(--sf)}
+          #chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+          #chips::-webkit-scrollbar{display:none}
+          .chip{flex:none;height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--bd);background:var(--sf);cursor:pointer}
+          .chip[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--on)}
+          #list{display:grid;gap:12px;margin:16px 0 8px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+          .empty{grid-column:1/-1;text-align:center;padding:48px 16px;color:var(--mu)}
+          .empty h2{color:var(--tx);margin-top:0}
+          .card{display:flex;gap:14px;align-items:center;padding:14px;border:1px solid var(--bd);border-radius:18px;background:var(--sf)}
+          .card:active{transform:scale(.98)}
+          .ic{flex:none;border-radius:14px;background:var(--bd);object-fit:cover}
+          .mt{min-width:0}
+          .card h3{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+          .card p{font-size:14px;color:var(--mu);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+          .meta{display:flex;gap:12px;margin-top:4px}
+          .hd{display:flex;gap:16px;align-items:center;padding:20px 0}
+          .big{width:80px;height:80px;border-radius:22px}
+          .pill{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:10px;background:var(--sf);border:1px solid var(--bd);font-size:13px;color:var(--mu)}
+          .btn{display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 20px;border-radius:12px;background:var(--ac);color:var(--on);font-weight:700}
+          .btn:active{opacity:.85}
+          .btn.off{background:var(--sf);color:var(--mu);border:1px solid var(--bd)}
+          .facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+          .facts div{display:flex;flex-direction:column;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--sf)}
+          .pre{white-space:pre-line}
+          .shots{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+          .shots img{height:360px;width:auto;border-radius:8px;scroll-snap-align:start;background:var(--sf)}
+          .ver{border-top:1px solid var(--bd);padding:12px 0}
+          code{display:block;font-size:12px;word-break:break-all;margin-top:2px}
+          #guide{margin:24px 0}
+          details{border:1px solid var(--bd);border-radius:14px;background:var(--sf);padding:14px 16px}
+          summary{font-weight:600;cursor:pointer}
+          details ol{margin:10px 0 0 20px;color:var(--mu)}
+          li{margin-top:6px}
+          footer{border-top:1px solid var(--bd);padding:20px 0 calc(20px + env(safe-area-inset-bottom));color:var(--mu);font-size:14px}
+          __EDRA__
+          mkdir -p assets/js
+          cat > assets/js/app.js <<'__EDRA__'
+          (()=>{
+          const $=(s,r=document)=>r.querySelector(s),root=document.documentElement;
+          const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+          const safe=u=>/^(https:\/\/|assets\/)/.test(u||'')?u:'';
+          /* data/apps.json: {"updated":null,"apps":[{id,name,summary,description,category,developer,icon,screenshots[],tags[],
+             versions:[{version,size,minAndroid,date,sha256,changelog,url}]}]}  versions[0] là bản mới nhất */
+          const load=async()=>{const r=await fetch('data/apps.json',{cache:'no-cache'});if(!r.ok)throw new Error(r.status);const d=await r.json();return Array.isArray(d.apps)?d.apps:[]};
+          const date=s=>{const d=new Date(s);return isNaN(d)?'':d.toLocaleDateString('vi-VN')};
+          window.Edra={$,esc,safe,load,date};
+          const sync=()=>$('meta[name=theme-color]').content=root.dataset.theme==='dark'?'#0a0b0f':'#ffffff';
+          sync();
+          $('#theme').onclick=()=>{const t=root.dataset.theme==='dark'?'light':'dark';root.dataset.theme=t;try{localStorage.setItem('theme',t)}catch(e){}sync()};
+          const g=$('#guide');
+          if(g)g.innerHTML='<details><summary>Hướng dẫn cài đặt APK</summary><ol><li>Bấm nút Tải APK và chờ tải xong.</li><li>Mở file vừa tải. Nếu Android hỏi, chọn Cài đặt rồi bật Cho phép từ nguồn này cho trình duyệt bạn đang dùng.</li><li>Quay lại file và bấm Cài đặt.</li><li>Chỉ cài ứng dụng từ nguồn bạn tin cậy. Nếu có mã SHA-256, hãy đối chiếu trước khi cài.</li></ol></details>';
+          const card=a=>{const v=(a.versions||[])[0]||{};return `<a class="card" href="app.html?id=${encodeURIComponent(a.id)}"><img class="ic" src="${esc(safe(a.icon)||'assets/img/icon.svg')}" alt="" width="56" height="56" loading="lazy"><div class="mt"><h3>${esc(a.name)}</h3><p>${esc(a.summary)}</p><div class="meta">${v.version?`<small>v${esc(v.version)}</small>`:''}${v.size?`<small>${esc(v.size)}</small>`:''}</div></div></a>`};
+          const list=$('#list');
+          if(list)(async()=>{
+           let apps;try{apps=await load()}catch(e){list.innerHTML='<p class="empty">Không tải được danh sách. Hãy kiểm tra kết nối và tải lại trang.</p>';$('#tools').hidden=true;return}
+           if(!apps.length){list.innerHTML='<div class="empty"><h2>Chưa có ứng dụng nào</h2><p>Ứng dụng sẽ xuất hiện ở đây khi bản phát hành đầu tiên được đăng.</p></div>';$('#tools').hidden=true;return}
+           const cats=[...new Set(apps.map(a=>a.category).filter(Boolean))],chips=$('#chips');let q='',c='';
+           const drawList=()=>{const f=apps.filter(a=>(!c||a.category===c)&&(!q||[a.name,a.summary,...(a.tags||[])].join(' ').toLowerCase().includes(q)));list.innerHTML=f.length?f.map(card).join(''):'<p class="empty">Không có ứng dụng phù hợp. Thử từ khóa khác.</p>'};
+           const drawChips=()=>{chips.innerHTML=cats.length?['',...cats].map(x=>`<button class="chip" type="button" aria-pressed="${x===c}" data-c="${esc(x)}">${esc(x||'Tất cả')}</button>`).join(''):''};
+           $('#q').oninput=e=>{q=e.target.value.trim().toLowerCase();drawList()};
+           chips.onclick=e=>{const b=e.target.closest('button');if(b){c=b.dataset.c;drawChips();drawList()}};
+           drawChips();drawList();
+          })();
+          if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+          })();
+          __EDRA__
+          cat > assets/js/detail.js <<'__EDRA__'
+          (async()=>{
+          const {$,esc,safe,load,date}=Edra,el=$('#app'),id=new URLSearchParams(location.search).get('id');
+          const msg=(t,d)=>{el.innerHTML=`<div class="empty"><h2>${t}</h2><p>${d}</p><p><a class="btn off" href="./">Về trang chủ</a></p></div>`};
+          let apps;try{apps=await load()}catch(e){return msg('Không tải được dữ liệu','Hãy kiểm tra kết nối và tải lại trang.')}
+          const a=apps.find(x=>x.id===id);
+          if(!a)return msg('Không tìm thấy ứng dụng','Ứng dụng không tồn tại hoặc đã bị gỡ.');
+          document.title=`${a.name} - Edra APK`;
+          const vs=a.versions||[],v=vs[0]||{},dl=safe(v.url);
+          const fact=(k,x)=>x?`<div><small>${k}</small><b>${esc(x)}</b></div>`:'';
+          el.innerHTML=`<div class="hd"><img class="ic big" src="${esc(safe(a.icon)||'assets/img/icon.svg')}" alt="" width="80" height="80"><div class="mt"><h1>${esc(a.name)}</h1>${a.developer?`<p class="mu">${esc(a.developer)}</p>`:''}${a.category?`<span class="pill">${esc(a.category)}</span>`:''}</div></div>
+          ${dl?`<a class="btn" href="${esc(dl)}" rel="noopener">Tải APK${v.version?' v'+esc(v.version):''}${v.size?' ('+esc(v.size)+')':''}</a>`:'<span class="btn off">Chưa có bản tải</span>'}
+          <div class="facts">${fact('Phiên bản',v.version)}${fact('Dung lượng',v.size)}${fact('Android tối thiểu',v.minAndroid)}${fact('Cập nhật',date(v.date))}</div>
+          ${a.description?`<h2>Giới thiệu</h2><p class="pre">${esc(a.description)}</p>`:''}
+          ${(a.screenshots||[]).some(safe)?`<h2>Ảnh chụp màn hình</h2><div class="shots">${a.screenshots.filter(safe).map(s=>`<img src="${esc(s)}" alt="Ảnh chụp màn hình ${esc(a.name)}" loading="lazy" height="360">`).join('')}</div>`:''}
+          ${vs.length?`<h2>Lịch sử phiên bản</h2>${vs.map(x=>`<div class="ver"><b>v${esc(x.version)}</b> <small>${esc(date(x.date))}</small>${x.changelog?`<p class="pre">${esc(x.changelog)}</p>`:''}${x.sha256?`<small>SHA-256</small><code>${esc(x.sha256)}</code>`:''}</div>`).join('')}`:''}`;
+          })();
+          __EDRA__
+          mkdir -p assets/img
+          cat > assets/img/icon.svg <<'__EDRA__'
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#1a73e8"/><path d="M32 14v22m0 0-9-9m9 9 9-9M18 46h28" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          __EDRA__
+          mkdir -p data
+          cat > data/apps.json <<'__EDRA__'
+          {"updated":null,"apps":[]}
+          __EDRA__
+          touch .nojekyll
+          mkdir -p apps && touch apps/.gitkeep
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
